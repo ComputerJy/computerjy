@@ -39,7 +39,7 @@
             >Computer<span class="brand-accent">Jy</span> World</span
           ></a
         >
-        <nav class="site-nav">
+        <nav class="site-nav" id="site-navigation" tabindex="-1">
           <ul class="nav-list">
             <li><a href="preview-home.html" class="active">home</a></li>
             <li><a href="#">tech-tips</a></li>
@@ -48,7 +48,11 @@
           </ul>
         </nav>
         <div class="header-actions">
-          <button class="search-trigger-btn" type="button">
+          <a
+            class="search-trigger-btn"
+            href="?s=#site-search-form"
+            aria-label="Search"
+          >
             <svg
               class="search-trigger-icon"
               aria-hidden="true"
@@ -59,11 +63,13 @@
               <path d="m20 20-4-4"></path></svg
             ><span>SEARCH</span
             ><kbd class="search-kbd-shortcut" aria-hidden="true">⌘K</kbd>
-          </button>
+          </a>
           <button
             class="theme-toggle-btn"
             type="button"
-            aria-label="Toggle theme"
+            aria-label="Light mode"
+            aria-pressed="false"
+            hidden
           >
             ◙
           </button>
@@ -76,103 +82,113 @@
           >
             ☰
           </button>
+          <a class="mobile-nav-fallback" href="#site-navigation">Menu</a>
         </div>
       </div>
     </header>
 
     <!-- Mirrors header.php: mobile drawer + ⌘K search modal (theme.js drives both) -->
-    <div class="mobile-drawer-backdrop">
-      <aside
-        class="mobile-drawer"
-        id="cjy-mobile-drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Mobile menu"
-      >
-        <div class="mobile-drawer-header">
-          <span class="brand-word"
-            >Computer<span class="brand-accent">Jy</span> World</span
-          >
-          <button
-            class="search-close-btn"
-            type="button"
-            aria-label="Close menu"
-          >
-            ESC
-          </button>
-        </div>
-        <nav aria-label="Mobile">
-          <ul class="mobile-nav-list">
-            <li><a href="preview-home.html">/home</a></li>
-            <li><a href="#">/tech-tips</a></li>
-            <li><a href="#">/entertainment</a></li>
-            <li><a href="#">/contact</a></li>
-          </ul>
-        </nav>
-      </aside>
-    </div>
-
-    <div class="search-modal-backdrop">
-      <div
-        class="search-modal-card"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Search"
-      >
-        <div class="search-modal-header">
-          <form role="search" method="get" class="search-modal-form" action="#">
-            <label class="screen-reader-text" for="cjy-search"
-              >Search for:</label
-            >
-            <input
-              type="search"
-              id="cjy-search"
-              class="search-modal-input"
-              name="s"
-              value=""
-              placeholder="Type keywords and press Enter…"
-              autocomplete="off"
-            />
-          </form>
-          <button class="search-close-btn" type="button">ESC</button>
-        </div>
-        <div class="search-results-list">
-          <div class="search-hint">Recent posts</div>
-          <a href="preview-single.html" class="search-result-item">
-            <div class="search-result-title">
-              Running a local LLM on a five-year-old laptop
-            </div>
-            <div class="search-result-snippet">
-              12/09/2026 &middot; 6 min read
-            </div>
-          </a>
-          <a href="preview-single.html" class="search-result-item">
-            <div class="search-result-title">
-              The terminal is the best note-taking app
-            </div>
-            <div class="search-result-snippet">
-              03/09/2026 &middot; 4 min read
-            </div>
-          </a>
-          <a href="preview-single.html" class="search-result-item">
-            <div class="search-result-title">
-              Why every developer should own a bad keyboard
-            </div>
-            <div class="search-result-snippet">
-              28/08/2026 &middot; 3 min read
-            </div>
-          </a>
-          <a href="preview-single.html" class="search-result-item">
-            <div class="search-result-title">
-              Dune: Part Two, re-watched on a phone
-            </div>
-            <div class="search-result-snippet">
-              19/08/2026 &middot; 5 min read
-            </div>
-          </a>
-        </div>
+    <dialog
+      class="mobile-drawer"
+      id="cjy-mobile-drawer"
+      aria-label="Mobile menu"
+    >
+      <div class="mobile-drawer-header">
+        <span class="brand-word"
+          >Computer<span class="brand-accent">Jy</span> World</span
+        >
+        <button
+          class="search-close-btn"
+          type="button"
+          aria-label="Close menu"
+          autofocus
+        >
+          ESC
+        </button>
       </div>
-    </div>
+      <nav aria-label="Mobile">
+        <ul class="mobile-nav-list">
+          <li><a href="preview-home.html">/home</a></li>
+          <li><a href="#">/tech-tips</a></li>
+          <li><a href="#">/entertainment</a></li>
+          <li><a href="#">/contact</a></li>
+        </ul>
+      </nav>
+    </dialog>
+
+    <dialog
+      class="search-modal-card"
+      id="cjy-search-dialog"
+      aria-label="Search"
+      data-index-url="/search-index.json"
+      data-loading="Searching…"
+      data-one="1 instant match shown"
+      data-many="%s instant matches shown"
+      data-empty="No instant matches. Press Enter to search the whole site."
+      data-error="Instant search is unavailable. Press Enter to search the whole site."
+    >
+      <div class="search-modal-header">
+        <form role="search" method="get" class="search-modal-form" action="#">
+          <label class="screen-reader-text" for="cjy-search">Search for:</label>
+          <input
+            type="search"
+            id="cjy-search"
+            class="search-modal-input"
+            name="s"
+            value=""
+            placeholder="Type keywords and press Enter…"
+            autocomplete="off"
+            enterkeyhint="search"
+            autofocus
+          />
+        </form>
+        <button
+          class="search-close-btn"
+          type="button"
+          aria-label="Close search"
+        >
+          ESC
+        </button>
+      </div>
+      <p class="search-hint search-status" role="status"></p>
+      <div class="search-results-list" hidden></div>
+      <div class="search-results-list search-recent">
+        <div class="search-hint">Recent posts</div>
+        <a href="preview-single.html" class="search-result-item">
+          <div class="search-result-title">
+            Running a local LLM on a five-year-old laptop
+          </div>
+          <div class="search-result-snippet">
+            12/09/2026 &middot; 6 min read
+          </div>
+        </a>
+        <a href="preview-single.html" class="search-result-item">
+          <div class="search-result-title">
+            The terminal is the best note-taking app
+          </div>
+          <div class="search-result-snippet">
+            03/09/2026 &middot; 4 min read
+          </div>
+        </a>
+        <a href="preview-single.html" class="search-result-item">
+          <div class="search-result-title">
+            Why every developer should own a bad keyboard
+          </div>
+          <div class="search-result-snippet">
+            28/08/2026 &middot; 3 min read
+          </div>
+        </a>
+        <a href="preview-single.html" class="search-result-item">
+          <div class="search-result-title">
+            Dune: Part Two, re-watched on a phone
+          </div>
+          <div class="search-result-snippet">
+            19/08/2026 &middot; 5 min read
+          </div>
+        </a>
+      </div>
+    </dialog>
+
     <main id="primary-content" class="container">
       <h1 class="screen-reader-text">
         ComputerJy — entertainment, tech tips & occasional software reviews

@@ -27,6 +27,9 @@ while ( have_posts() ) :
                         <h1 class="entry-title"><?php the_title(); ?></h1>
                     </div>
                 </div>
+                <button class="hero-viewer-trigger" type="button" aria-label="<?php esc_attr_e( 'Enlarge featured image', 'computerjy2' ); ?>" aria-haspopup="dialog" hidden>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" focusable="false"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg>
+                </button>
             </div>
         <?php else : ?>
             <div class="container single-no-hero">

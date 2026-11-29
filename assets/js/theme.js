@@ -12,35 +12,38 @@
   function currentTheme() {
     return doc.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
   }
-  function applyTheme(mode) {
-    doc.setAttribute('data-theme', mode);
+  var themeToggle = document.querySelector('.theme-toggle-btn');
+  if (themeToggle) {
+    var chosenTheme;
     try {
-      localStorage.setItem(STORAGE_KEY, mode);
-    } catch (e) {}
-    document.querySelectorAll('.theme-toggle-btn').forEach(function (b) {
-      b.setAttribute('aria-pressed', mode === 'light' ? 'true' : 'false');
-    });
-  }
-  document.addEventListener('click', function (e) {
-    var t = e.target.closest('.theme-toggle-btn');
-    if (t) {
-      applyTheme(currentTheme() === 'light' ? 'dark' : 'light');
+      chosenTheme = localStorage.getItem(STORAGE_KEY);
+    } catch (err) {}
+
+    function syncThemeToggle() {
+      themeToggle.setAttribute(
+        'aria-pressed',
+        String(currentTheme() === 'light')
+      );
     }
-  });
-  if (window.matchMedia) {
-    var mq = window.matchMedia('(prefers-color-scheme: light)');
-    var onChange = function (ev) {
-      var stored = null;
+
+    syncThemeToggle();
+    themeToggle.hidden = false;
+    themeToggle.addEventListener('click', function () {
+      chosenTheme = currentTheme() === 'light' ? 'dark' : 'light';
+      doc.setAttribute('data-theme', chosenTheme);
+      syncThemeToggle();
       try {
-        stored = localStorage.getItem(STORAGE_KEY);
-      } catch (e) {}
-      if (!stored) {
-        doc.setAttribute('data-theme', ev.matches ? 'light' : 'dark');
+        localStorage.setItem(STORAGE_KEY, chosenTheme);
+      } catch (err) {}
+    });
+
+    var colorScheme = window.matchMedia('(prefers-color-scheme: light)');
+    colorScheme.addEventListener('change', function (e) {
+      if (chosenTheme !== 'light' && chosenTheme !== 'dark') {
+        doc.setAttribute('data-theme', e.matches ? 'light' : 'dark');
+        syncThemeToggle();
       }
-    };
-    if (mq.addEventListener) {
-      mq.addEventListener('change', onChange);
-    }
+    });
   }
 
   /* ---- Reading progress ---- */
@@ -58,211 +61,160 @@
     tick();
   }
 
-  /* ---- Search modal (Cmd/Ctrl+K) ---- */
-  var modal = document.querySelector('.search-modal-backdrop');
-  var resultsList = modal ? modal.querySelector('.search-results-list') : null;
-  var recentMarkup = resultsList ? resultsList.innerHTML : '';
-  var searchIndex = null;
-  var searchIndexPromise = null;
+  /* ---- Search modal and mobile drawer ---- */
+  var search = document.querySelector('.search-modal-card');
+  var searchTrigger = document.querySelector('.search-trigger-btn');
+  var drawer = document.querySelector('.mobile-drawer');
+  var menuBtn = document.querySelector('.mobile-menu-btn');
+  var supportsDialog =
+    typeof HTMLDialogElement !== 'undefined' &&
+    typeof HTMLDialogElement.prototype.showModal === 'function';
 
-  /* /search-index.json (inc/search-index.php) gives instant results; Enter still submits ?s= */
-  function loadSearchIndex() {
-    if (!searchIndexPromise) {
-      searchIndexPromise = fetch('/search-index.json', { credentials: 'omit' })
-        .then(function (r) {
-          if (!r.ok) {
-            throw new Error('HTTP ' + r.status);
-          }
-          return r.json();
-        })
-        .then(function (data) {
-          searchIndex = Array.isArray(data) ? data : [];
-          return searchIndex;
-        })
-        .catch(function (err) {
-          /* Enter still submits ?s=; this only makes a broken endpoint visible */
-          if (window.console && console.warn) {
-            console.warn(
-              'search-index.json unavailable, falling back to ?s=',
-              err
-            );
-          }
-          searchIndex = [];
-          return searchIndex;
-        });
+  if (supportsDialog && search && searchTrigger && drawer && menuBtn) {
+    var searchInput = search.querySelector('.search-modal-input');
+    var searchStatus = search.querySelector('.search-status');
+    var recent = search.querySelector('.search-recent');
+    var results = search.querySelector('.search-results-list');
+    var indexRequest;
+    var searchVersion = 0;
+
+    function clearResults(hasQuery) {
+      recent.hidden = hasQuery;
+      results.hidden = true;
+      results.replaceChildren();
     }
-    return searchIndexPromise;
-  }
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"]/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
-    });
-  }
-  function renderResults(query) {
-    if (!resultsList) return;
-    var q = query.trim().toLowerCase();
-    if (!q) {
-      resultsList.innerHTML = recentMarkup;
-      return;
-    }
-    var hits = (searchIndex || [])
-      .filter(function (p) {
-        return (
-          (p.title + ' ' + p.excerpt + ' ' + p.category)
-            .toLowerCase()
-            .indexOf(q) !== -1
+
+    function renderResults(index, query) {
+      var hits = index.filter(function (post) {
+        return (post.title + ' ' + post.excerpt + ' ' + post.category)
+          .toLowerCase()
+          .includes(query);
+      });
+
+      hits.slice(0, 12).forEach(function (post) {
+        var link = document.createElement('a');
+        var url = new URL(
+          post.url || 'posts/' + encodeURIComponent(post.slug),
+          searchInput.form.action
         );
-      })
-      .slice(0, 12);
-    if (!hits.length) {
-      resultsList.innerHTML =
-        '<div class="search-hint">No matches &mdash; press Enter to search the whole site</div>';
-      return;
-    }
-    resultsList.innerHTML =
-      '<div class="search-hint">Results</div>' +
-      hits
-        .map(function (p) {
-          var href = p.url || '/posts/' + encodeURIComponent(p.slug);
-          return (
-            '<a href="' +
-            escapeHtml(href) +
-            '" class="search-result-item">' +
-            '<div class="search-result-title">' +
-            escapeHtml(p.title) +
-            '</div>' +
-            '<div class="search-result-snippet">' +
-            escapeHtml(p.date) +
-            ' &middot; ' +
-            escapeHtml(p.category) +
-            '</div>' +
-            '</a>'
-          );
-        })
-        .join('');
-  }
-  /* Focus management shared by the modal and the drawer: remember what was
-     focused before opening, keep Tab inside the overlay, and give focus back
-     on close (WCAG 2.4.3 / 2.1.2). */
-  var FOCUSABLE =
-    'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
-  var lastFocus = null;
-  function rememberFocus() {
-    lastFocus = document.activeElement;
-  }
-  function restoreFocus() {
-    if (lastFocus && typeof lastFocus.focus === 'function') {
-      lastFocus.focus();
-    }
-    lastFocus = null;
-  }
-  function trapTab(container, e) {
-    var items = container.querySelectorAll(FOCUSABLE);
-    if (!items.length) return;
-    var first = items[0];
-    var last = items[items.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    } else if (!container.contains(document.activeElement)) {
-      e.preventDefault();
-      first.focus();
-    }
-  }
+        if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
 
-  function openModal() {
-    if (!modal || modal.classList.contains('is-open')) return;
-    rememberFocus();
-    modal.classList.add('is-open');
-    loadSearchIndex();
-    var i = modal.querySelector('.search-modal-input');
-    if (i) {
-      i.focus();
+        link.className = 'search-result-item';
+        link.href = url.href;
+
+        var title = document.createElement('div');
+        title.className = 'search-result-title';
+        title.textContent = post.title;
+
+        var snippet = document.createElement('div');
+        snippet.className = 'search-result-snippet';
+        snippet.textContent = post.date + ' · ' + post.category;
+
+        link.append(title, snippet);
+        results.append(link);
+      });
+
+      var count = results.childElementCount;
+      results.hidden = !count;
+      searchStatus.textContent = count
+        ? (count === 1 ? search.dataset.one : search.dataset.many).replace(
+            '%s',
+            count
+          )
+        : search.dataset.empty;
     }
-  }
-  function closeModal() {
-    if (modal && modal.classList.contains('is-open')) {
-      modal.classList.remove('is-open');
-      restoreFocus();
-    }
-  }
-  if (modal) {
-    var searchInput = modal.querySelector('.search-modal-input');
-    if (searchInput) {
-      searchInput.addEventListener('input', function (e) {
-        var value = e.target.value;
-        loadSearchIndex().then(function () {
-          renderResults(value);
+
+    async function updateResults() {
+      var version = ++searchVersion;
+      var query = searchInput.value.trim().toLowerCase();
+      clearResults(Boolean(query));
+      searchStatus.textContent = query ? search.dataset.loading : '';
+      if (!query) return;
+
+      if (!indexRequest) {
+        indexRequest = searchIndex().catch(function (err) {
+          indexRequest = null;
+          throw err;
         });
+      }
+
+      try {
+        var index = await indexRequest;
+        if (version === searchVersion && search.open)
+          renderResults(index, query);
+      } catch (err) {
+        if (version === searchVersion && search.open) {
+          clearResults(true);
+          searchStatus.textContent = search.dataset.error;
+        }
+      }
+    }
+
+    function bindDismiss(dialog) {
+      dialog
+        .querySelector('.search-close-btn')
+        .addEventListener('click', function () {
+          dialog.close();
+        });
+      dialog.addEventListener('click', function (e) {
+        if (e.target !== dialog) return;
+        var rect = dialog.getBoundingClientRect();
+        if (
+          e.clientX < rect.left ||
+          e.clientX > rect.right ||
+          e.clientY < rect.top ||
+          e.clientY > rect.bottom
+        )
+          dialog.close();
       });
     }
-  }
-  document.addEventListener('click', function (e) {
-    if (e.target.closest('.search-trigger-btn')) {
-      e.preventDefault();
-      openModal();
-    } else if (e.target.closest('.search-close-btn')) {
-      closeModal();
-      closeDrawer();
-    } else if (modal && e.target === modal) {
-      closeModal();
-    }
-  });
-  document.addEventListener('keydown', function (e) {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-      e.preventDefault();
-      openModal();
-    }
-    if (e.key === 'Escape') {
-      closeModal();
-      closeDrawer();
-    }
-    if (e.key === 'Tab') {
-      if (modal && modal.classList.contains('is-open')) {
-        trapTab(modal, e);
-      } else if (drawer && drawer.classList.contains('is-open')) {
-        trapTab(drawer, e);
-      }
-    }
-  });
 
-  /* ---- Mobile drawer ---- */
-  var drawer = document.querySelector('.mobile-drawer-backdrop');
-  var menuBtn = document.querySelector('.mobile-menu-btn');
-  function openDrawer() {
-    if (!drawer || drawer.classList.contains('is-open')) return;
-    rememberFocus();
-    drawer.classList.add('is-open');
-    if (menuBtn) {
+    function openSearch() {
+      var active = document.querySelector('dialog[open]');
+      if (active && active !== drawer) return false;
+      if (drawer.open) drawer.close();
+      search.showModal();
+      updateResults();
+      return true;
+    }
+
+    bindDismiss(search);
+    bindDismiss(drawer);
+    searchInput.addEventListener('input', updateResults);
+    searchTrigger.setAttribute('aria-haspopup', 'dialog');
+    searchTrigger.setAttribute('aria-controls', search.id);
+    searchTrigger.addEventListener('click', function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      searchTrigger.focus({ preventScroll: true });
+      if (openSearch()) e.preventDefault();
+    });
+    menuBtn.addEventListener('click', function () {
+      if (document.querySelector('dialog[open]')) return;
+      menuBtn.focus({ preventScroll: true });
+      drawer.showModal();
       menuBtn.setAttribute('aria-expanded', 'true');
-    }
-    var first =
-      drawer.querySelector('.search-close-btn') ||
-      drawer.querySelector(FOCUSABLE);
-    if (first) {
-      first.focus();
-    }
+    });
+    drawer.addEventListener('close', function () {
+      menuBtn.setAttribute('aria-expanded', String(drawer.open));
+    });
+    window
+      .matchMedia('(max-width: 720px)')
+      .addEventListener('change', function (e) {
+        if (!e.matches && drawer.open) drawer.close();
+      });
+    document.addEventListener('keydown', function (e) {
+      if (
+        e.defaultPrevented ||
+        !(e.metaKey || e.ctrlKey) ||
+        e.altKey ||
+        e.shiftKey ||
+        e.key.toLowerCase() !== 'k'
+      )
+        return;
+      if (search.open || openSearch()) e.preventDefault();
+    });
+    doc.setAttribute('data-site-dialogs', '');
   }
-  function closeDrawer() {
-    if (drawer && drawer.classList.contains('is-open')) {
-      drawer.classList.remove('is-open');
-      if (menuBtn) {
-        menuBtn.setAttribute('aria-expanded', 'false');
-      }
-      restoreFocus();
-    }
-  }
-  document.addEventListener('click', function (e) {
-    if (e.target.closest('.mobile-menu-btn')) {
-      e.preventDefault();
-      openDrawer();
-    } else if (drawer && e.target === drawer) {
-      closeDrawer();
-    }
-  });
 
   /* ---- Copy link ---- */
   document.addEventListener('click', function (e) {
@@ -302,13 +254,13 @@
       { passive: true }
     );
     top.addEventListener('click', function () {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0 });
     });
   }
 
   /* ---- Image lightbox: click an article image to zoom and pan ----
-     Unlinked content images and the single-post hero (through its scrim,
-     which covers it). Opens over the article column so the sidebar and
+     Unlinked content images and the single-post hero. Opens over the
+     article column so the sidebar and
      sponsor slots stay in view; the FULL button (or F) fills the screen.
      Zoom: + / − / FIT buttons and keys, mouse wheel or trackpad pinch,
      touch pinch, double-click or double-tap. Pan: drag, scrollbars.
@@ -323,14 +275,28 @@
   var drag = null;
   var lastTap = 0;
 
-  document.querySelectorAll(ZOOMABLE).forEach(function (img) {
-    img.tabIndex = 0;
-    img.setAttribute('role', 'button');
-    img.setAttribute(
-      'aria-label',
-      (img.alt ? img.alt + ' — ' : '') + 'enlarge image'
-    );
-  });
+  var heroImage = document.querySelector('.single-hero img.hero-img');
+  var heroTrigger = document.querySelector('.hero-viewer-trigger');
+  if (supportsDialog && heroImage && heroTrigger) {
+    heroTrigger.hidden = false;
+    heroTrigger.addEventListener('click', function () {
+      heroTrigger.focus({ preventScroll: true });
+      openBox(heroImage);
+    });
+    heroImage.addEventListener('click', function () {
+      heroTrigger.click();
+    });
+  }
+
+  if (supportsDialog)
+    document.querySelectorAll(ZOOMABLE).forEach(function (img) {
+      img.tabIndex = 0;
+      img.setAttribute('role', 'button');
+      img.setAttribute(
+        'aria-label',
+        (img.alt ? img.alt + ' — ' : '') + 'enlarge image'
+      );
+    });
 
   /* The largest srcset candidate, so zooming in stays sharp. */
   function fullSrc(img) {
@@ -542,13 +508,14 @@
 
   document.addEventListener('click', function (e) {
     var img = e.target.closest(ZOOMABLE);
-    if (!img && e.target.closest('.single-hero .hero-scrim')) {
-      img = document.querySelector('.single-hero .hero-img');
-    }
-    if (img) openBox(img);
+    if (supportsDialog && img) openBox(img);
   });
   document.addEventListener('keydown', function (e) {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches(ZOOMABLE)) {
+    if (
+      supportsDialog &&
+      (e.key === 'Enter' || e.key === ' ') &&
+      e.target.matches(ZOOMABLE)
+    ) {
       e.preventDefault();
       openBox(e.target);
     }
@@ -565,14 +532,17 @@
      Tool names and schemas match /.well-known/mcp/server-card.json and the
      search-articles agent skill; both read /search-index.json. */
   function searchIndex() {
-    return fetch('/search-index.json', { credentials: 'omit' }).then(
-      function (r) {
-        if (!r.ok) {
-          throw new Error('search-index.json ' + r.status);
-        }
-        return r.json();
-      }
-    );
+    var url = (search && search.dataset.indexUrl) || '/search-index.json';
+    return fetch(url, { credentials: 'omit' })
+      .then(function (response) {
+        if (!response.ok)
+          throw new Error('search-index.json ' + response.status);
+        return response.json();
+      })
+      .then(function (data) {
+        if (!Array.isArray(data)) throw new Error('Invalid search index');
+        return data;
+      });
   }
   function registerWebMcp() {
     var tools = [
