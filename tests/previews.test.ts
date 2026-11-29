@@ -9,10 +9,10 @@ describe.each(['preview-home.html', 'preview-single.html'])('%s', (file) => {
   const html = readFileSync(file, 'utf8');
 
   it.each([
-    'search-modal-backdrop',
+    'search-modal-card',
     'search-modal-input',
     'search-results-list',
-    'mobile-drawer-backdrop',
+    'mobile-drawer',
     'mobile-menu-btn',
     'search-trigger-btn',
     'theme-toggle-btn',

@@ -17,14 +17,20 @@ global $wp_query;
 
     <header class="archive-header">
         <span class="archive-kicker"><?php esc_html_e( 'Search', 'computerjy2' ); ?></span>
-        <h1 class="archive-title">&ldquo;<?php echo esc_html( get_search_query() ); ?>&rdquo;</h1>
+        <h1 class="archive-title">
+            <?php if ( '' !== get_search_query( false ) ) : ?>
+                &ldquo;<?php echo esc_html( get_search_query( false ) ); ?>&rdquo;
+            <?php else : ?>
+                <?php esc_html_e( 'Search the site', 'computerjy2' ); ?>
+            <?php endif; ?>
+        </h1>
         <p class="entry-meta-mono">
             <?php
             /* translators: %d: result count */
             printf( esc_html( _n( '%d RESULT', '%d RESULTS', (int) $wp_query->found_posts, 'computerjy2' ) ), (int) $wp_query->found_posts );
             ?>
         </p>
-        <div class="archive-search"><?php get_search_form(); ?></div>
+        <div class="archive-search" id="site-search-form" tabindex="-1"><?php get_search_form(); ?></div>
     </header>
 
     <?php if ( have_posts() ) : ?>

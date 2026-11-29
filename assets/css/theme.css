@@ -279,7 +279,8 @@ a:focus-visible {
 }
 .search-trigger-btn,
 .theme-toggle-btn,
-.mobile-menu-btn {
+.mobile-menu-btn,
+.mobile-nav-fallback {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -305,7 +306,8 @@ a:focus-visible {
 }
 .search-trigger-btn:hover,
 .theme-toggle-btn:hover,
-.mobile-menu-btn:hover {
+.mobile-menu-btn:hover,
+.mobile-nav-fallback:hover {
   border-color: var(--border-hover);
   color: var(--brand-cyan);
 }
@@ -313,7 +315,10 @@ a:focus-visible {
   font: 600 0.75rem/1 var(--font-mono);
   color: var(--text-muted);
 }
-.mobile-menu-btn {
+.mobile-menu-btn,
+.mobile-nav-fallback,
+.theme-toggle-btn[hidden],
+html:not([data-site-dialogs]) .search-kbd-shortcut {
   display: none;
 }
 
@@ -613,6 +618,7 @@ a:focus-visible {
 .single-hero .hero-scrim {
   position: absolute;
   inset: 0;
+  pointer-events: none;
   background: linear-gradient(
     180deg,
     rgba(8, 11, 18, 0.55),
@@ -631,6 +637,21 @@ a:focus-visible {
   left: 0;
   right: 0;
   bottom: 0;
+}
+.hero-viewer-trigger {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  border: 1px solid var(--rule-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: zoom-in;
+}
+.single-hero:has(.hero-viewer-trigger:not([hidden])) .hero-img {
+  cursor: zoom-in;
 }
 .single-hero .entry-title {
   margin: 14px 0 0;
@@ -803,6 +824,11 @@ a:focus-visible {
   color: var(--brand-cyan);
   background: rgba(0, 210, 255, 0.12);
   padding: 1px 4px;
+}
+.entry-content p a,
+.entry-content li a {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
 }
 .entry-content a:hover {
   background: var(--brand-cyan);
@@ -1474,24 +1500,25 @@ button.submit {
 }
 
 /* ---------- 20. Search modal / mobile drawer ---------- */
-.search-modal-backdrop,
-.mobile-drawer-backdrop {
-  position: fixed;
-  inset: 0;
+.search-modal-card::backdrop,
+.mobile-drawer::backdrop {
   background: rgba(8, 11, 18, 0.78);
-  z-index: 90;
-  display: none;
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
-.search-modal-backdrop.is-open,
-.mobile-drawer-backdrop.is-open {
-  display: block;
+html:has(.search-modal-card[open], .mobile-drawer[open]) {
+  overflow: hidden;
 }
 .search-modal-card {
-  max-width: 620px;
-  margin: 12vh auto 0;
+  position: fixed;
+  inset: 0 0 auto;
+  width: min(620px, calc(100% - 24px));
+  max-width: none;
+  max-height: 82dvh;
+  margin: 12dvh auto 0;
+  padding: 0;
   background: var(--bg-surface);
+  color: var(--text-primary);
   border: 1px solid var(--rule-strong);
 }
 .search-modal-header {
@@ -1548,11 +1575,23 @@ button.submit {
   text-transform: uppercase;
   color: var(--text-subtle);
 }
+.search-status {
+  margin: 0;
+}
+.search-status:empty {
+  padding: 0;
+}
 .mobile-drawer {
-  width: min(320px, 84vw);
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(320px, 84%);
   height: 100%;
-  margin-left: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
   background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 0;
   border-left: 1px solid var(--rule-strong);
   padding: 18px;
 }
@@ -1781,8 +1820,7 @@ button.submit {
 }
 
 /* ---------- 24. Image lightbox (theme.js) ---------- */
-.entry-content img[role='button'],
-.single-hero .hero-scrim {
+.entry-content img[role='button'] {
   cursor: zoom-in;
 }
 /* Over the article column (--lb-left / --lb-width from theme.js), so the
@@ -1917,10 +1955,27 @@ body:has(.lightbox[open]) {
   body {
     font-size: 1rem;
   }
+  .site-brand {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .site-brand img {
+    flex: none;
+  }
+  .site-brand .brand-word {
+    white-space: normal;
+  }
   .site-nav {
     display: none;
+    position: absolute;
+    inset: 100% 0 auto;
+    padding: 12px var(--gutter);
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--rule-strong);
   }
-  .mobile-menu-btn {
+  [data-site-dialogs] .mobile-menu-btn,
+  html:not([data-site-dialogs]) .mobile-nav-fallback,
+  .site-nav:target {
     display: flex;
   }
   .search-trigger-btn span,
@@ -1930,7 +1985,8 @@ body:has(.lightbox[open]) {
   /* 40px targets on touch; the search button becomes its icon */
   .search-trigger-btn,
   .theme-toggle-btn,
-  .mobile-menu-btn {
+  .mobile-menu-btn,
+  .mobile-nav-fallback {
     min-height: 40px;
     min-width: 40px;
   }

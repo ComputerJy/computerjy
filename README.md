@@ -62,6 +62,15 @@ Keep Cloudflare's Google tag gateway off: its injected loader can read consent
 before the theme sets defaults. Google's consent message is supplied separately
 through AdSense Privacy & messaging.
 
+For placements inside articles, use the reserved in-article slot. The live
+site has seen in-page Auto ads insert a container directly inside an article
+list, which breaks its list semantics. In the AdSense dashboard, use the
+[Excluded areas control](https://support.google.com/adsense/answer/12626543)
+to exclude the affected article areas. If the preview cannot reliably exclude
+those areas, turn off in-page Auto ads under **In-page formats** and use
+manually placed units. Verify with a signed-out article load that includes a
+list and keep the AdSense loader for the units and consent message.
+
 Filters: `computerjy2_infeed_interval`, `computerjy2_inarticle_after_paragraph`,
 `computerjy2_posts_per_page`, `computerjy2_content_width`.
 

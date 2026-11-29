@@ -9,7 +9,11 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 ?>
 <article id="post-<?php the_ID(); ?>" <?php post_class( 'lead-card' ); ?>>
     <a href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true">
-        <?php computerjy2_thumb( 'computerjy2-lead', array( 'fetchpriority' => 'high', 'loading' => 'eager' ) ); ?>
+        <?php computerjy2_thumb( 'computerjy2-lead', array(
+            'fetchpriority' => 'high',
+            'loading'       => 'eager',
+            'sizes'         => '(max-width: 720px) calc(100vw - 48px), (max-width: 1010px) calc(50vw - 36px), 469px',
+        ) ); ?>
     </a>
     <div class="card-body">
         <?php computerjy2_card_tags(); ?>
