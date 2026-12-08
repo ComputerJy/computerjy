@@ -71,12 +71,52 @@
           <button
             class="theme-toggle-btn"
             type="button"
-            aria-label="Light mode"
-            aria-pressed="false"
+            popovertarget="cjy-theme-menu"
+            aria-label="Color theme"
             hidden
           >
             ◙
           </button>
+          <div
+            class="theme-menu"
+            id="cjy-theme-menu"
+            popover
+            role="group"
+            aria-label="Color theme"
+          >
+            <button
+              class="theme-swatch"
+              type="button"
+              data-pref="dark"
+              aria-pressed="false"
+            >
+              <span class="swatch-dot" aria-hidden="true"></span>Dark
+            </button>
+            <button
+              class="theme-swatch"
+              type="button"
+              data-pref="light"
+              aria-pressed="false"
+            >
+              <span class="swatch-dot" aria-hidden="true"></span>Light
+            </button>
+            <button
+              class="theme-swatch"
+              type="button"
+              data-pref="golden"
+              aria-pressed="false"
+            >
+              <span class="swatch-dot" aria-hidden="true"></span>Golden Hour
+            </button>
+            <button
+              class="theme-swatch"
+              type="button"
+              data-pref="blue"
+              aria-pressed="false"
+            >
+              <span class="swatch-dot" aria-hidden="true"></span>Blue Hour
+            </button>
+          </div>
           <button
             class="mobile-menu-btn"
             type="button"
@@ -399,8 +439,8 @@
                 the concept.
               </p>
               <p>
-                Inline <a href="#">links get a tinted block</a> rather than an
-                underline, echoing the solid chips.
+                Inline <a href="#">links get a dotted underline</a> that turns
+                solid on hover.
               </p>
               <p>
                 Third paragraph, then the in-article unit is injected

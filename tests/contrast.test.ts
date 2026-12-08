@@ -1,7 +1,8 @@
 // CLAUDE.md: every text token must clear WCAG AA (4.5:1) on the backgrounds
-// of its palette, in both the dark default and the [data-theme='light']
-// override. Parses the token blocks in theme.css §1 so a colour tweak that
-// drops below AA fails here instead of in a live audit (#75).
+// of its palette: the dark default, the [data-theme='light'] override and
+// the [data-palette] time-of-day palettes. Parses the token blocks in
+// theme.css §1 so a colour tweak that drops below AA fails here instead of
+// in a live audit (#75).
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 
@@ -13,17 +14,18 @@ function tokens(block: string): Record<string, string> {
     out[m[1]] = m[2].toLowerCase();
   return out;
 }
-const darkBlock = css.slice(
-  css.indexOf(':root'),
-  css.indexOf("[data-theme='light']")
-);
-const lightBlock = css.slice(
-  css.indexOf("[data-theme='light']"),
-  css.indexOf('/* ---------- 2.')
-);
-const dark = tokens(darkBlock);
-// The light palette only overrides some tokens; the rest inherit from dark.
-const light = { ...dark, ...tokens(lightBlock) };
+// Each token block runs from its selector to the first closing brace.
+const block = (sel: string) => {
+  const start = css.indexOf(`${sel} {`);
+  if (start < 0) throw new Error(`missing token block ${sel}`);
+  return css.slice(start, css.indexOf('\n}', start));
+};
+const dark = tokens(block(":root,\n[data-theme='dark']"));
+// The overrides only set some tokens; the rest inherit. The time-of-day
+// palettes sit on top of a base theme (golden on dark, blue on light).
+const light = { ...dark, ...tokens(block("[data-theme='light']")) };
+const golden = { ...dark, ...tokens(block("[data-palette='golden']")) };
+const blue = { ...light, ...tokens(block("[data-palette='blue']")) };
 
 const lum = (hex: string) => {
   const c = [1, 3, 5]
@@ -52,6 +54,8 @@ const BG = ['bg-base', 'bg-surface', 'bg-elevated'];
 describe.each([
   ['dark', dark],
   ['light', light],
+  ['golden', golden],
+  ['blue', blue],
 ])('%s palette', (_name, t) => {
   it('defines every text and background token', () => {
     for (const k of [...TEXT, ...BG, 'chip-fg'])

@@ -8,30 +8,43 @@
   var STORAGE_KEY = 'computerjy_theme_pref';
   var doc = document.documentElement;
 
-  /* ---- Theme toggle (default follows system, choice persists) ---- */
-  function currentTheme() {
-    return doc.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
-  }
+  /* ---- Theme menu (default follows system, choice persists) ----
+     Each choice is a base data-theme plus an optional data-palette; the
+     pre-paint script in header.php holds the same map. */
+  var PREFS = { dark: 'dark', light: 'light', golden: 'dark', blue: 'light' };
   var themeToggle = document.querySelector('.theme-toggle-btn');
-  if (themeToggle) {
+  var themeMenu = document.getElementById('cjy-theme-menu');
+  if (themeToggle && themeMenu && 'popover' in themeMenu) {
     var chosenTheme;
     try {
       chosenTheme = localStorage.getItem(STORAGE_KEY);
     } catch (err) {}
+    var swatches = themeMenu.querySelectorAll('.theme-swatch');
 
-    function syncThemeToggle() {
-      themeToggle.setAttribute(
-        'aria-pressed',
-        String(currentTheme() === 'light')
-      );
+    function applyTheme(pref) {
+      doc.setAttribute('data-theme', PREFS[pref]);
+      if (PREFS[pref] === pref) doc.removeAttribute('data-palette');
+      else doc.setAttribute('data-palette', pref);
+      var current = doc.getAttribute('data-palette') || PREFS[pref];
+      for (var i = 0; i < swatches.length; i++) {
+        swatches[i].setAttribute(
+          'aria-pressed',
+          String(swatches[i].getAttribute('data-pref') === current)
+        );
+      }
     }
 
-    syncThemeToggle();
+    applyTheme(
+      doc.getAttribute('data-palette') ||
+        (doc.getAttribute('data-theme') === 'light' ? 'light' : 'dark')
+    );
     themeToggle.hidden = false;
-    themeToggle.addEventListener('click', function () {
-      chosenTheme = currentTheme() === 'light' ? 'dark' : 'light';
-      doc.setAttribute('data-theme', chosenTheme);
-      syncThemeToggle();
+    themeMenu.addEventListener('click', function (e) {
+      var swatch = e.target.closest('.theme-swatch');
+      if (!swatch) return;
+      chosenTheme = swatch.getAttribute('data-pref');
+      applyTheme(chosenTheme);
+      themeMenu.hidePopover();
       try {
         localStorage.setItem(STORAGE_KEY, chosenTheme);
       } catch (err) {}
@@ -39,9 +52,8 @@
 
     var colorScheme = window.matchMedia('(prefers-color-scheme: light)');
     colorScheme.addEventListener('change', function (e) {
-      if (chosenTheme !== 'light' && chosenTheme !== 'dark') {
-        doc.setAttribute('data-theme', e.matches ? 'light' : 'dark');
-        syncThemeToggle();
+      if (!PREFS.hasOwnProperty(chosenTheme)) {
+        applyTheme(e.matches ? 'light' : 'dark');
       }
     });
   }

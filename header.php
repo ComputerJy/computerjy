@@ -14,14 +14,22 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="profile" href="https://gmpg.org/xfn/11">
     <script>
-        /* Default follows the system; an explicit choice persists. Runs before paint. */
+        /* Default follows the system; an explicit choice persists. Runs before paint.
+           golden and blue are palettes on top of dark and light (theme.js PREFS). */
         (function () {
-            var system = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+            var html = document.documentElement;
+            var base = { dark: 'dark', light: 'light', golden: 'dark', blue: 'light' };
             var stored;
             try {
                 stored = localStorage.getItem('computerjy_theme_pref');
             } catch (e) {}
-            document.documentElement.setAttribute('data-theme', stored === 'light' || stored === 'dark' ? stored : system);
+            if (!base[stored]) {
+                stored = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+            }
+            html.setAttribute('data-theme', base[stored]);
+            if (base[stored] !== stored) {
+                html.setAttribute('data-palette', stored);
+            }
         })();
     </script>
     <?php wp_head(); ?>
@@ -81,11 +89,24 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
                 <span><?php esc_html_e( 'SEARCH', 'computerjy2' ); ?></span>
                 <kbd class="search-kbd-shortcut" aria-hidden="true">&#8984;K</kbd>
             </a>
-            <button class="theme-toggle-btn" type="button" aria-label="<?php esc_attr_e( 'Light mode', 'computerjy2' ); ?>" aria-pressed="false" hidden>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <button class="theme-toggle-btn" type="button" popovertarget="cjy-theme-menu" aria-label="<?php esc_attr_e( 'Color theme', 'computerjy2' ); ?>" hidden>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
                 </svg>
             </button>
+            <div class="theme-menu" id="cjy-theme-menu" popover role="group" aria-label="<?php esc_attr_e( 'Color theme', 'computerjy2' ); ?>">
+                <?php
+                $computerjy2_themes = array(
+                    'dark'   => __( 'Dark', 'computerjy2' ),
+                    'light'  => __( 'Light', 'computerjy2' ),
+                    'golden' => __( 'Golden Hour', 'computerjy2' ),
+                    'blue'   => __( 'Blue Hour', 'computerjy2' ),
+                );
+                foreach ( $computerjy2_themes as $computerjy2_pref => $computerjy2_label ) :
+                    ?>
+                    <button class="theme-swatch" type="button" data-pref="<?php echo esc_attr( $computerjy2_pref ); ?>" aria-pressed="false"><span class="swatch-dot" aria-hidden="true"></span><?php echo esc_html( $computerjy2_label ); ?></button>
+                <?php endforeach; ?>
+            </div>
             <button class="mobile-menu-btn" type="button" aria-label="<?php esc_attr_e( 'Open menu', 'computerjy2' ); ?>" aria-expanded="false" aria-controls="cjy-mobile-drawer">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="3" y1="12" x2="21" y2="12"></line>
