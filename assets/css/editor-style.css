@@ -38,8 +38,8 @@
 }
 .editor-styles-wrapper a {
   color: #00d2ff;
-  background: rgba(0, 210, 255, 0.12);
-  padding: 1px 4px;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.22em;
 }
 .editor-styles-wrapper .wp-block-quote {
   background: #0d121c;

@@ -21,23 +21,24 @@
     } catch (err) {}
     var swatches = themeMenu.querySelectorAll('.theme-swatch');
 
-    function applyTheme(pref) {
-      doc.setAttribute('data-theme', PREFS[pref]);
-      if (PREFS[pref] === pref) doc.removeAttribute('data-palette');
-      else doc.setAttribute('data-palette', pref);
-      var current = doc.getAttribute('data-palette') || PREFS[pref];
+    function syncSwatches(pref) {
       for (var i = 0; i < swatches.length; i++) {
         swatches[i].setAttribute(
           'aria-pressed',
-          String(swatches[i].getAttribute('data-pref') === current)
+          String(swatches[i].getAttribute('data-pref') === pref)
         );
       }
     }
 
-    applyTheme(
-      doc.getAttribute('data-palette') ||
-        (doc.getAttribute('data-theme') === 'light' ? 'light' : 'dark')
-    );
+    function applyTheme(pref) {
+      doc.setAttribute('data-theme', PREFS[pref]);
+      if (PREFS[pref] === pref) doc.removeAttribute('data-palette');
+      else doc.setAttribute('data-palette', pref);
+      syncSwatches(pref);
+    }
+
+    // The pre-paint script in header.php already set the attributes.
+    syncSwatches(doc.dataset.palette || doc.dataset.theme);
     themeToggle.hidden = false;
     themeMenu.addEventListener('click', function (e) {
       var swatch = e.target.closest('.theme-swatch');
