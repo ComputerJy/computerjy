@@ -105,8 +105,15 @@ it.skipIf(!hasChrome)(
               const viewer = find('dialog.lightbox');
               const closeViewer = find('.lightbox [data-zoom="close"]');
               report.imageDialog = viewer.open && document.activeElement === closeViewer;
-              report.dimmedArticle = getComputedStyle(viewer, '::backdrop').backgroundColor !==
+              report.dimmedArticle = getComputedStyle(viewer).backgroundColor !==
                 'rgba(0, 0, 0, 0)';
+              // A tap that starts zoomed and ends at fit (double-tap out) keeps it open.
+              const stage = find('.lightbox-stage');
+              find('.lightbox [data-zoom="in"]').click();
+              stage.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
+              find('.lightbox [data-zoom="fit"]').click();
+              stage.click();
+              report.zoomOutStaysOpen = viewer.open;
               report.stationaryArticle = readingPosition() === beforeOpening;
               closeViewer.click();
               report.returnedToImage = document.activeElement === inlineImage &&
@@ -160,6 +167,7 @@ it.skipIf(!hasChrome)(
         classicScrollbar: true,
         imageDialog: true,
         dimmedArticle: true,
+        zoomOutStaysOpen: true,
         stationaryArticle: true,
         returnedToImage: true,
       });

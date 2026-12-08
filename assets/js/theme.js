@@ -296,6 +296,7 @@
   var pinch = 0;
   var drag = null;
   var lastTap = 0;
+  var downZoom = 1;
 
   var heroImage = document.querySelector('.single-hero img.hero-img');
   var heroTrigger = document.querySelector('.hero-viewer-trigger');
@@ -395,7 +396,11 @@
       var b = e.target.closest('[data-zoom]');
       if (b) {
         zoomBy(b.getAttribute('data-zoom'));
-      } else if (e.target === box || (e.target === stage && zoom === 1)) {
+      } else if (
+        e.target === box ||
+        // downZoom: a double-tap that zooms out must not also close
+        (e.target === stage && zoom === 1 && downZoom === 1)
+      ) {
         box.close();
       }
     });
@@ -431,6 +436,7 @@
     /* touch-action: none on the stage, so pan and pinch are ours. */
     stage.addEventListener('pointerdown', function (e) {
       pts[e.pointerId] = e;
+      downZoom = zoom;
       // Only while zoomed: capture retargets the click, and at fit a click
       // on the stage closes the viewer.
       if (zoom > 1) stage.setPointerCapture(e.pointerId);
@@ -505,6 +511,7 @@
     pinch = 0;
     drag = null;
     lastTap = 0;
+    downZoom = 1;
     // The dialog restores focus to the element that opened it.
     trigger.focus({ preventScroll: true });
     box.showModal();
