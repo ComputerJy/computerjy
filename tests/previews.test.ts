@@ -16,6 +16,8 @@ describe.each(['preview-home.html', 'preview-single.html'])('%s', (file) => {
     'mobile-menu-btn',
     'search-trigger-btn',
     'theme-toggle-btn',
+    'theme-menu',
+    'theme-swatch',
   ])('carries the %s hook theme.js binds to', (cls) => {
     expect(header).toContain(cls);
     expect(html).toContain(cls);
