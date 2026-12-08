@@ -63,6 +63,8 @@
   /* Hero image scrim, top and bottom of the gradient. */
   --scrim-top: rgba(8, 11, 18, 0.55);
   --scrim-bottom: rgba(8, 11, 18, 0.94);
+  /* Dialog backdrop; light keeps the dark one. */
+  --backdrop: rgba(8, 11, 18, 0.78);
   /* Theme menu swatches: the same in every palette, each shows its own. */
   --swatch-dark: #080b12;
   --swatch-light: #f8fafc;
@@ -157,6 +159,7 @@
   --text-error: #ff6b93;
   --scrim-top: rgba(20, 16, 11, 0.55);
   --scrim-bottom: rgba(20, 16, 11, 0.94);
+  --backdrop: rgba(20, 16, 11, 0.78);
 }
 
 [data-palette='blue'] {
@@ -1257,7 +1260,7 @@ ins.adsbygoogle[data-ad-status='unfilled'] {
 }
 .reserved-unit {
   border: 1px dashed var(--rule-strong);
-  background: rgba(0, 210, 255, 0.04);
+  background: color-mix(in srgb, var(--brand-cyan) 4%, transparent);
   color: var(--text-muted);
   font: 600 0.75rem/1 var(--font-mono);
   letter-spacing: 0.16em;
@@ -1351,8 +1354,8 @@ ins.adsbygoogle[data-ad-status='unfilled'] {
   padding: 12px 14px;
 }
 .bypostauthor > .comment-row > .comment-bubble {
-  background: rgba(0, 210, 255, 0.06);
-  border-color: rgba(0, 210, 255, 0.22);
+  background: color-mix(in srgb, var(--brand-cyan) 6%, transparent);
+  border-color: color-mix(in srgb, var(--brand-cyan) 22%, transparent);
 }
 .comment-header {
   font: 600 0.75rem/1 var(--font-mono);
@@ -1631,7 +1634,7 @@ button.submit {
 /* ---------- 20. Search modal / mobile drawer ---------- */
 .search-modal-card::backdrop,
 .mobile-drawer::backdrop {
-  background: rgba(8, 11, 18, 0.78);
+  background: var(--backdrop, rgba(8, 11, 18, 0.78));
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
