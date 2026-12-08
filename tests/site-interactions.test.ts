@@ -42,9 +42,18 @@ it.skipIf(!hasChrome)(
                 ]));
 
             document.addEventListener('DOMContentLoaded', async () => {
-              report.lightToggle = theme.getAttribute('aria-pressed');
+              const swatch = (pref) => find('.theme-swatch[data-pref="' + pref + '"]');
+              report.lightToggle = swatch('light').getAttribute('aria-pressed');
               theme.click();
-              report.darkToggle = theme.getAttribute('aria-pressed');
+              report.themeMenu = find('.theme-menu').matches(':popover-open');
+              swatch('golden').click();
+              report.darkToggle = swatch('light').getAttribute('aria-pressed');
+              report.goldenPalette = [
+                document.documentElement.dataset.theme,
+                document.documentElement.dataset.palette,
+                swatch('golden').getAttribute('aria-pressed'),
+                find('.theme-menu').matches(':popover-open'),
+              ].join();
 
               menu.click();
               report.drawerFocus = document.activeElement.getAttribute('aria-label');
@@ -109,7 +118,9 @@ it.skipIf(!hasChrome)(
         fallbackNavigation: true,
         fallbackSearch: true,
         lightToggle: 'true',
+        themeMenu: true,
         darkToggle: 'false',
+        goldenPalette: 'dark,golden,true,false',
         drawerFocus: 'Close menu',
         oneDialog: true,
         inertBackground: true,
