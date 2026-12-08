@@ -100,12 +100,14 @@ it.skipIf(!hasChrome)(
               };
               const beforeOpening = readingPosition();
               report.scrolledIntoArticle = scrollY > 0;
-              report.classicScrollbar = innerWidth > document.documentElement.clientWidth;
               inlineImage.click();
               const viewer = find('dialog.lightbox');
               const closeViewer = find('.lightbox [data-zoom="close"]');
               report.imageDialog = viewer.open && document.activeElement === closeViewer;
               report.dimmedArticle = getComputedStyle(viewer).backgroundColor !==
+                'rgba(0, 0, 0, 0)';
+              // The scrollbar gutter, which the viewer can't reach, is dimmed too.
+              report.dimmedGutter = getComputedStyle(document.documentElement).backgroundColor !==
                 'rgba(0, 0, 0, 0)';
               // A tap that starts zoomed and ends at fit (double-tap out) keeps it open.
               const stage = find('.lightbox-stage');
@@ -118,6 +120,15 @@ it.skipIf(!hasChrome)(
               closeViewer.click();
               report.returnedToImage = document.activeElement === inlineImage &&
                 readingPosition() === beforeOpening;
+              // Space opens on keyup, like a button, so its keyup can't hit the close button.
+              const space = (type) => inlineImage.dispatchEvent(
+                new KeyboardEvent(type, { key: ' ', bubbles: true, cancelable: true })
+              );
+              space('keydown');
+              report.spaceOpensOnKeyup = !viewer.open;
+              space('keyup');
+              report.spaceOpensOnKeyup &&= viewer.open;
+              closeViewer.click();
               find('#result').textContent = JSON.stringify(report);
             });
           </script><script src="assets/js/theme.js" defer></script>`
@@ -164,12 +175,13 @@ it.skipIf(!hasChrome)(
         heroDialog: true,
         returnedToHero: true,
         scrolledIntoArticle: true,
-        classicScrollbar: true,
         imageDialog: true,
         dimmedArticle: true,
+        dimmedGutter: true,
         zoomOutStaysOpen: true,
         stationaryArticle: true,
         returnedToImage: true,
+        spaceOpensOnKeyup: true,
       });
     } finally {
       rmSync(dir, { recursive: true, force: true });
