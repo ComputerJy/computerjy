@@ -522,16 +522,21 @@
     var img = e.target.closest(ZOOMABLE);
     if (supportsDialog && img) openBox(img, img);
   });
-  document.addEventListener('keydown', function (e) {
+  /* Like a native button: Enter opens on keydown, Space on keyup, so the
+     Space keyup can't land on the viewer's focused close button. */
+  function imageKey(e) {
+    var space = e.key === ' ';
     if (
       supportsDialog &&
-      (e.key === 'Enter' || e.key === ' ') &&
+      (space || e.key === 'Enter') &&
       e.target.matches(ZOOMABLE)
     ) {
-      e.preventDefault();
-      openBox(e.target, e.target);
+      e.preventDefault(); // Space would scroll the page
+      if (space === (e.type === 'keyup')) openBox(e.target, e.target);
     }
-  });
+  }
+  document.addEventListener('keydown', imageKey);
+  document.addEventListener('keyup', imageKey);
 
   /* ---- Mark reserved slots that a plugin actually filled ---- */
   document.querySelectorAll('.reserved-unit').forEach(function (slot) {
