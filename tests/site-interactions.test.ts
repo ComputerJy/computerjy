@@ -90,6 +90,27 @@ it.skipIf(!hasChrome)(
               report.heroDialog = find('dialog.lightbox').open;
               find('.lightbox [data-zoom="close"]').click();
               report.returnedToHero = document.activeElement === hero;
+
+              const inlineImage = find('.entry-content figure img');
+              await inlineImage.decode();
+              inlineImage.scrollIntoView({ block: 'center', behavior: 'instant' });
+              const readingPosition = () => {
+                const { x, y, width } = inlineImage.getBoundingClientRect();
+                return [x, y, width, scrollY].join();
+              };
+              const beforeOpening = readingPosition();
+              report.scrolledIntoArticle = scrollY > 0;
+              report.classicScrollbar = innerWidth > document.documentElement.clientWidth;
+              inlineImage.click();
+              const viewer = find('dialog.lightbox');
+              const closeViewer = find('.lightbox [data-zoom="close"]');
+              report.imageDialog = viewer.open && document.activeElement === closeViewer;
+              report.dimmedArticle = getComputedStyle(viewer, '::backdrop').backgroundColor !==
+                'rgba(0, 0, 0, 0)';
+              report.stationaryArticle = readingPosition() === beforeOpening;
+              closeViewer.click();
+              report.returnedToImage = document.activeElement === inlineImage &&
+                readingPosition() === beforeOpening;
               find('#result').textContent = JSON.stringify(report);
             });
           </script><script src="assets/js/theme.js" defer></script>`
@@ -135,6 +156,12 @@ it.skipIf(!hasChrome)(
         returnedToSearch: true,
         heroDialog: true,
         returnedToHero: true,
+        scrolledIntoArticle: true,
+        classicScrollbar: true,
+        imageDialog: true,
+        dimmedArticle: true,
+        stationaryArticle: true,
+        returnedToImage: true,
       });
     } finally {
       rmSync(dir, { recursive: true, force: true });

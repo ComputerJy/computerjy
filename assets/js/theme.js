@@ -284,9 +284,7 @@
   }
 
   /* ---- Image lightbox: click an article image to zoom and pan ----
-     Unlinked content images and the single-post hero. Opens over the
-     article column so the sidebar and
-     sponsor slots stay in view; the FULL button (or F) fills the screen.
+     Unlinked content images and the single-post hero.
      Zoom: + / − / FIT buttons and keys, mouse wheel or trackpad pinch,
      touch pinch, double-click or double-tap. Pan: drag, scrollbars.
      Esc and the native <dialog> handle close and focus. */
@@ -294,7 +292,6 @@
   var box, stage, pic, cap, want;
   var zoom = 1;
   var fitW = 0;
-  var fitH = 0;
   var pts = {};
   var pinch = 0;
   var drag = null;
@@ -305,8 +302,7 @@
   if (supportsDialog && heroImage && heroTrigger) {
     heroTrigger.hidden = false;
     heroTrigger.addEventListener('click', function () {
-      heroTrigger.focus({ preventScroll: true });
-      openBox(heroImage);
+      openBox(heroImage, heroTrigger);
     });
     heroImage.addEventListener('click', function () {
       heroTrigger.click();
@@ -317,6 +313,7 @@
     document.querySelectorAll(ZOOMABLE).forEach(function (img) {
       img.tabIndex = 0;
       img.setAttribute('role', 'button');
+      img.setAttribute('aria-haspopup', 'dialog');
       img.setAttribute(
         'aria-label',
         (img.alt ? img.alt + ' — ' : '') + 'enlarge image'
@@ -338,51 +335,48 @@
     return best;
   }
 
-  /* z is relative to the fitted size; (px, py) is the stage point that
-     stays put, the stage centre by default. */
+  /* Zoom around the pointer or, for the controls, the centre of the stage. */
   function setZoom(z, px, py) {
     z = Math.min(8, Math.max(1, z));
-    if (zoom === 1) {
-      fitW = pic.getBoundingClientRect().width;
-      fitH = stage.clientHeight;
-    }
-    if (px == null) {
-      px = stage.clientWidth / 2;
-      py = stage.clientHeight / 2;
-    }
-    var r = z / zoom;
-    var x = (stage.scrollLeft + px) * r - px;
-    var y = (stage.scrollTop + py) * r - py;
+    var before = pic.getBoundingClientRect();
+    if (zoom === 1) fitW = before.width;
+    if (z > 1 && !fitW) return;
+    var ratio = z / zoom;
     zoom = z;
     box.classList.toggle('is-zoomed', z > 1);
     pic.style.width = z > 1 ? fitW * z + 'px' : '';
-    // Keep the frame the fitted size, so zooming happens inside it.
-    stage.style.height = z > 1 ? fitH + 'px' : '';
-    stage.scrollLeft = x;
-    stage.scrollTop = y;
-  }
 
-  function stagePoint(x, y) {
-    var rect = stage.getBoundingClientRect();
-    return [x - rect.left, y - rect.top];
+    if (z === 1) {
+      stage.scrollTo(0, 0);
+      return;
+    }
+    if (px == null) {
+      var rect = stage.getBoundingClientRect();
+      px = rect.left + stage.clientWidth / 2;
+      py = rect.top + stage.clientHeight / 2;
+    }
+    var after = pic.getBoundingClientRect();
+    stage.scrollBy(
+      after.left + (px - before.left) * ratio - px,
+      after.top + (py - before.top) * ratio - py
+    );
   }
 
   function toggleZoom(x, y) {
-    var p = stagePoint(x, y);
-    setZoom(zoom > 1 ? 1 : 2.5, p[0], p[1]);
+    setZoom(zoom > 1 ? 1 : 2.5, x, y);
   }
 
   function buildBox() {
     box = document.createElement('dialog');
     box.className = 'lightbox';
+    box.dataset.theme = 'dark';
     box.setAttribute('aria-label', 'Image viewer');
     box.innerHTML =
       '<div class="lightbox-bar">' +
-      '<button type="button" data-zoom="full" aria-label="Full screen" aria-pressed="false">FULL</button>' +
       '<button type="button" data-zoom="out" aria-label="Zoom out">&minus;</button>' +
-      '<button type="button" data-zoom="fit" aria-label="Fit to screen">FIT</button>' +
       '<button type="button" data-zoom="in" aria-label="Zoom in">+</button>' +
-      '<button type="button" data-zoom="close" aria-label="Close">&times;</button>' +
+      '<button type="button" data-zoom="fit" aria-label="Fit to screen">Fit</button>' +
+      '<button type="button" data-zoom="close" aria-label="Close image viewer" autofocus>&times;</button>' +
       '</div>' +
       '<div class="lightbox-stage"><img alt="" draggable="false"></div>' +
       '<p class="lightbox-cap"></p>';
@@ -395,7 +389,6 @@
       if (action === 'in') setZoom(zoom * 1.5);
       else if (action === 'out') setZoom(zoom / 1.5);
       else if (action === 'fit') setZoom(1);
-      else if (action === 'full') setFull(!box.classList.contains('is-full'));
       else if (action === 'close') box.close();
     }
     box.addEventListener('click', function (e) {
@@ -403,12 +396,12 @@
       if (b) {
         zoomBy(b.getAttribute('data-zoom'));
       } else if (e.target === box || (e.target === stage && zoom === 1)) {
-        // e.target === box is the backdrop: the page around the viewer
         box.close();
       }
     });
     box.addEventListener('keydown', function (e) {
-      var map = { '+': 'in', '=': 'in', '-': 'out', 0: 'fit', f: 'full' };
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var map = { '+': 'in', '=': 'in', '-': 'out', 0: 'fit' };
       if (map[e.key]) {
         e.preventDefault();
         zoomBy(map[e.key]);
@@ -422,13 +415,16 @@
         // ~100px (3 lines in Firefox) and zooms ~1.2x.
         var dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
         dy = Math.max(-100, Math.min(100, dy));
-        var p = stagePoint(e.clientX, e.clientY);
-        setZoom(zoom * Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.002)), p[0], p[1]);
+        setZoom(
+          zoom * Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.002)),
+          e.clientX,
+          e.clientY
+        );
       },
       { passive: false }
     );
     stage.addEventListener('dblclick', function (e) {
-      if (e.timeStamp - lastTap < 500) return; // a double-tap, handled below
+      if (lastTap && e.timeStamp - lastTap < 500) return;
       toggleZoom(e.clientX, e.clientY);
     });
 
@@ -454,11 +450,11 @@
         var b = pts[ids[1]];
         var d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
         if (pinch) {
-          var p = stagePoint(
+          setZoom(
+            (zoom * d) / pinch,
             (a.clientX + b.clientX) / 2,
             (a.clientY + b.clientY) / 2
           );
-          setZoom((zoom * d) / pinch, p[0], p[1]);
         }
         pinch = d;
         drag = null;
@@ -474,7 +470,7 @@
     }
     stage.addEventListener('pointerup', function (e) {
       if (e.pointerType === 'touch' && !pinch) {
-        if (e.timeStamp - lastTap < 300) {
+        if (lastTap && e.timeStamp - lastTap < 300) {
           toggleZoom(e.clientX, e.clientY);
         }
         lastTap = e.timeStamp;
@@ -483,33 +479,13 @@
     });
     stage.addEventListener('pointercancel', lift);
     window.addEventListener('resize', function () {
-      if (box.open) refit();
+      if (box.open) setZoom(1);
     });
   }
 
-  /* Pin the viewer to the article column (the whole viewport where there
-     is none, or when .is-full), then refit the image to the new size. */
-  function refit() {
-    var col = document.querySelector('.single-main, .entry-content');
-    var r = col && col.getBoundingClientRect();
-    box.style.setProperty('--lb-left', r ? r.left + 'px' : '0px');
-    box.style.setProperty('--lb-width', r ? r.width + 'px' : '100%');
-    zoom = 1;
-    box.classList.remove('is-zoomed');
-    pic.style.width = '';
-    stage.style.height = '';
-  }
-
-  function setFull(on) {
-    var b = box.querySelector('[data-zoom="full"]');
-    box.classList.toggle('is-full', on);
-    b.setAttribute('aria-pressed', String(on));
-    b.textContent = on ? 'EXIT' : 'FULL';
-    refit();
-  }
-
-  function openBox(img) {
+  function openBox(img, trigger) {
     if (!box) buildBox();
+    if (box.open) return;
     pic.src = img.currentSrc || img.src; // already loaded: shows at once
     pic.alt = img.alt;
     want = fullSrc(img);
@@ -525,15 +501,19 @@
     var fc = fig && fig.querySelector('figcaption');
     cap.textContent = fc ? fc.textContent.trim() : '';
     cap.hidden = !cap.textContent;
+    pts = {};
+    pinch = 0;
+    drag = null;
+    lastTap = 0;
+    // The dialog restores focus to the element that opened it.
+    trigger.focus({ preventScroll: true });
     box.showModal();
-    // Each open starts at column width. Measured after showModal: the scroll
-    // lock drops the scrollbar and re-centres the page.
-    setFull(false);
+    setZoom(1);
   }
 
   document.addEventListener('click', function (e) {
     var img = e.target.closest(ZOOMABLE);
-    if (supportsDialog && img) openBox(img);
+    if (supportsDialog && img) openBox(img, img);
   });
   document.addEventListener('keydown', function (e) {
     if (
@@ -542,7 +522,7 @@
       e.target.matches(ZOOMABLE)
     ) {
       e.preventDefault();
-      openBox(e.target);
+      openBox(e.target, e.target);
     }
   });
 
