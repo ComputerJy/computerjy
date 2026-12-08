@@ -207,7 +207,8 @@ opened straight from disk, the page is shown to you but Claude can't read or scr
 - **Dark is the default token set.** `[data-theme="light"]` overrides it, and the
   time-of-day palettes `[data-palette="golden"|"blue"]` recolour on top of
   dark/light. A new color token goes in the dark and light blocks (palette blocks
-  only where they differ), and must clear WCAG AA (4.5:1) for body text on
+  only where they differ; one that is the same everywhere or derived from
+  `--bg-base`, like `--swatch-*` / `--scrim-*`, lives only in `:root`), and must clear WCAG AA (4.5:1) for body text on
   `--bg-base` in every palette (`tests/contrast.test.ts` checks every `--text-*`
   token against every `--bg-*`). The pref → theme/palette map lives twice: the
   pre-paint script in `header.php` and `PREFS` in `assets/js/theme.js`; change

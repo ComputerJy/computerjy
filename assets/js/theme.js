@@ -14,7 +14,7 @@
   var PREFS = { dark: 'dark', light: 'light', golden: 'dark', blue: 'light' };
   var themeToggle = document.querySelector('.theme-toggle-btn');
   var themeMenu = document.getElementById('cjy-theme-menu');
-  if (themeToggle && themeMenu && 'popover' in themeMenu) {
+  if (themeToggle && themeMenu) {
     var chosenTheme;
     try {
       chosenTheme = localStorage.getItem(STORAGE_KEY);
@@ -37,19 +37,31 @@
       syncSwatches(pref);
     }
 
+    function chooseTheme(pref) {
+      chosenTheme = pref;
+      applyTheme(pref);
+      try {
+        localStorage.setItem(STORAGE_KEY, pref);
+      } catch (err) {}
+    }
+
     // The pre-paint script in header.php already set the attributes.
     syncSwatches(doc.dataset.palette || doc.dataset.theme);
     themeToggle.hidden = false;
-    themeMenu.addEventListener('click', function (e) {
-      var swatch = e.target.closest('.theme-swatch');
-      if (!swatch) return;
-      chosenTheme = swatch.getAttribute('data-pref');
-      applyTheme(chosenTheme);
-      themeMenu.hidePopover();
-      try {
-        localStorage.setItem(STORAGE_KEY, chosenTheme);
-      } catch (err) {}
-    });
+    if ('popover' in themeMenu) {
+      themeMenu.addEventListener('click', function (e) {
+        var swatch = e.target.closest('.theme-swatch');
+        if (!swatch) return;
+        chooseTheme(swatch.getAttribute('data-pref'));
+        themeMenu.hidePopover();
+      });
+    } else {
+      // No Popover API: the button flips between dark and light as before.
+      themeToggle.removeAttribute('popovertarget');
+      themeToggle.addEventListener('click', function () {
+        chooseTheme(doc.dataset.theme === 'light' ? 'dark' : 'light');
+      });
+    }
 
     var colorScheme = window.matchMedia('(prefers-color-scheme: light)');
     colorScheme.addEventListener('change', function (e) {

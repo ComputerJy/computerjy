@@ -402,13 +402,28 @@ html:not([data-site-dialogs]) .search-kbd-shortcut {
   display: grid;
   gap: 2px;
   position: fixed;
-  inset: 60px max(var(--gutter), calc((100vw - var(--wrap)) / 2)) auto auto;
+  /* Fallback where anchor positioning is missing: just below the header,
+     which the admin bar pushes down and coarse touch targets make taller. */
+  inset: calc(
+      var(--theme-menu-top, 60px) + var(--wp-admin--admin-bar--height, 0px)
+    )
+    max(var(--gutter), calc((100vw - var(--wrap)) / 2)) auto auto;
   margin: 0;
   padding: 6px;
   min-width: 180px;
   background: var(--bg-surface);
   color: var(--text-body);
   border: 1px solid var(--border-color);
+}
+@supports (anchor-name: --a) {
+  .theme-toggle-btn {
+    anchor-name: --cjy-theme-btn;
+  }
+  .theme-menu:popover-open {
+    position-anchor: --cjy-theme-btn;
+    inset: anchor(bottom) anchor(right) auto auto;
+    margin-top: 8px;
+  }
 }
 .theme-swatch {
   display: flex;
@@ -944,17 +959,21 @@ html:not([data-site-dialogs]) .search-kbd-shortcut {
   > :is(p, ul, ol, h2, h3, h4, h5, h6, blockquote, .wp-block-quote) {
   max-width: 38rem;
 }
+.entry-content > .has-text-align-center {
+  margin-inline: auto;
+}
+.entry-content > .has-text-align-right {
+  margin-left: auto;
+}
 .entry-content a {
   color: var(--brand-cyan);
 }
-.entry-content p a,
-.entry-content li a {
+.entry-content a:not(.wp-block-button__link) {
   text-decoration: underline dotted;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
 }
-.entry-content p a:hover,
-.entry-content li a:hover {
+.entry-content a:not(.wp-block-button__link):hover {
   text-decoration-style: solid;
 }
 .entry-content h2 {
@@ -2075,6 +2094,10 @@ body:has(.lightbox[open]) {
   }
 }
 @media (max-width: 720px) {
+  :root {
+    /* Header grows with the 40px touch targets below. */
+    --theme-menu-top: 68px;
+  }
   body {
     font-size: 1rem;
   }
