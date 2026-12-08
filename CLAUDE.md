@@ -81,7 +81,10 @@ the block editor. `tests/head-assets.test.ts` guards this and the gtag defer.
 Two static previews render the real `assets/css/theme.css` and
 `assets/js/theme.js` with no WordPress: `preview-home.html`,
 `preview-single.html`. Open them in a browser to check styling changes fast.
-Keep them in sync when you change markup structure.
+Keep them in sync when you change markup structure: `tests/site-interactions.test.ts`
+drives `preview-single.html` in headless Chrome (header, search, drawer, theme menu).
+To view them in the in-app browser, serve the folder (`python3 -m http.server 8765`);
+opened straight from disk, the page is shown to you but Claude can't read or screenshot it.
 
 ## Production (origin + Cloudflare)
 
@@ -201,10 +204,14 @@ Keep them in sync when you change markup structure.
   on the front end and in the block editor and preloads the two latin files.
   Colors come from the token block in §1 — never hardcode a hex in a component
   rule; add or reuse a `var(--*)`.
-- **Dark is the default token set.** `[data-theme="light"]` overrides it. Any new
-  color token must be defined in both blocks, and must clear WCAG AA (4.5:1) for
-  body text on `--bg-base` in both (`tests/contrast.test.ts` checks every
-  `--text-*` token against every `--bg-*`). `--brand-blue/purple/pink/orange`
+- **Dark is the default token set.** `[data-theme="light"]` overrides it, and the
+  time-of-day palettes `[data-palette="golden"|"blue"]` recolour on top of
+  dark/light. A new color token goes in the dark and light blocks (palette blocks
+  only where they differ), and must clear WCAG AA (4.5:1) for body text on
+  `--bg-base` in every palette (`tests/contrast.test.ts` checks every `--text-*`
+  token against every `--bg-*`). The pref → theme/palette map lives twice: the
+  pre-paint script in `header.php` and `PREFS` in `assets/js/theme.js`; change
+  both. `--brand-blue/purple/pink/orange`
   are for borders, backgrounds and gradients only — as text use
   `--text-accent-blue`, `--text-accent-purple`, `--text-error`.
 - **Avoid class names containing `ad`, `ads`, `banner`, `share`, `social`** —
