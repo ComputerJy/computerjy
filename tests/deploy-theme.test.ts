@@ -27,6 +27,7 @@ beforeAll(() => {
 describe('deploy/deploy-theme.sh staging', () => {
   it.each([
     'theme/style.css',
+    'theme/readme.txt',
     'theme/index.php',
     'theme/functions.php',
     'theme/theme.json',
@@ -92,6 +93,7 @@ function makeFakeRoot(
     mkdirSync(join(root, d), { recursive: true });
   }
   writeFileSync(join(root, 'style.css'), '/* empty */');
+  writeFileSync(join(root, 'readme.txt'), '');
   writeFileSync(join(root, 'index.php'), '<?php // valid ?>');
   writeFileSync(join(root, 'functions.php'), '<?php // valid ?>');
   writeFileSync(join(root, 'theme.json'), '{}');

@@ -45,7 +45,7 @@ mkdir -p "${THEME_STAGE}/inc" "${ROOT_STAGE}"
 
 echo "📦 Staging theme in ${THEME_STAGE}"
 # Top-level templates and theme metadata.
-cp "${ROOT_DIR}"/*.php "${ROOT_DIR}/style.css" "${ROOT_DIR}/theme.json" "${ROOT_DIR}/screenshot.png" "${THEME_STAGE}/"
+cp "${ROOT_DIR}"/*.php "${ROOT_DIR}/style.css" "${ROOT_DIR}/readme.txt" "${ROOT_DIR}/theme.json" "${ROOT_DIR}/screenshot.png" "${THEME_STAGE}/"
 cp -r "${ROOT_DIR}/assets" "${ROOT_DIR}/template-parts" "${ROOT_DIR}/page-templates" "${THEME_STAGE}/"
 [ -d "${ROOT_DIR}/languages" ] && cp -r "${ROOT_DIR}/languages" "${THEME_STAGE}/"
 # inc/computerjy-*.php are standalone plugins installed by hand into
