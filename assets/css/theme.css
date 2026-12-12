@@ -1079,7 +1079,9 @@ html:not([data-site-dialogs]) .search-kbd-shortcut {
   margin: 1.6em 0;
 }
 .entry-content figcaption,
-.wp-block-image figcaption {
+.wp-block-image figcaption,
+.wp-caption-text,
+.gallery-caption {
   font: 500 0.75rem/1.6 var(--font-mono);
   color: var(--text-muted);
   margin-top: 8px;

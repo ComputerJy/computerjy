@@ -81,7 +81,7 @@ function computerjy2_customize_register( $wp_customize ) {
     ) );
     $wp_customize->add_control( 'computerjy2_adsense_id', array(
         'label'       => __( 'AdSense publisher ID', 'computerjy2' ),
-        'description' => __( 'e.g. pub-0000000000000000. Loads the AdSense tag, which shows Google\'s consent message in the EEA, UK and Switzerland. Leave blank to load nothing.', 'computerjy2' ),
+        'description' => __( 'Your publisher ID: pub- followed by 16 digits. Loads the AdSense tag, which shows Google\'s consent message in the EEA, UK and Switzerland. Leave blank to load nothing.', 'computerjy2' ),
         'section'     => 'computerjy2_brand',
         'type'        => 'text',
     ) );
