@@ -17,10 +17,13 @@ describe('assets/css/fonts.css', () => {
     }
   });
 
-  it('every face is a variable woff2 with font-display: swap and a unicode-range', () => {
+  it('every face is a variable woff2 with a unicode-range', () => {
     expect(faces.length).toBeGreaterThan(0);
     for (const face of faces) {
-      expect(face).toContain('font-display: swap');
+      // Mono is not preloaded (#144), so it must not swap in late and
+      // shift the layout; the preloaded body and heading faces still swap.
+      const display = face.includes("'JetBrains Mono'") ? 'optional' : 'swap';
+      expect(face).toContain(`font-display: ${display};`);
       expect(face).toMatch(/font-weight: \d{3} \d{3};/);
       expect(face).toContain('unicode-range:');
       expect(face).toMatch(/format\('woff2'\)/);

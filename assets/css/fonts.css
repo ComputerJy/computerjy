@@ -7,6 +7,10 @@
    end and in the block editor by functions.php; the families themselves are
    the --font-* tokens in theme.css §1. Plus Jakarta Sans' axis stops at 800,
    so the theme's 900 clamps to 800 (Google served the same file).
+   JetBrains Mono uses font-display: optional: it is not preloaded (#144),
+   so with swap it arrived late and reflowed the featured block (CLS 0.22
+   on the home page). Optional keeps the fallback mono for that view and
+   uses the cached file from the next page on.
    ========================================================================== */
 
 /* Inter — latin */
@@ -66,7 +70,7 @@
   font-family: 'JetBrains Mono';
   font-style: normal;
   font-weight: 400 800;
-  font-display: swap;
+  font-display: optional;
   src: url('../fonts/jetbrains-mono-latin.woff2') format('woff2');
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
@@ -79,7 +83,7 @@
   font-family: 'JetBrains Mono';
   font-style: normal;
   font-weight: 400 800;
-  font-display: swap;
+  font-display: optional;
   src: url('../fonts/jetbrains-mono-latin-ext.woff2') format('woff2');
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
