@@ -36,7 +36,7 @@ jobs:
 
       # Match the origin's PHP minor so `php -l` and phpcs see what production runs.
       # Bump it when the origin's PHP is upgraded.
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.5'
           tools: composer
@@ -58,6 +58,6 @@ jobs:
         run: npm test
 
       - name: actionlint
-        uses: reviewdog/action-actionlint@21b0d2b49e827194ccb5d015624c00b5a84c093b # v1.85.0
+        uses: reviewdog/action-actionlint@baca625080939c679f32b67cc19d618524b0adc2 # v1.85.2
         with:
           fail_level: error
