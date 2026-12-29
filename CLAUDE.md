@@ -136,8 +136,8 @@ opened straight from disk, the page is shown to you but Claude can't read or scr
 - The WordPress MCP Adapter endpoint is `/wp-json/mcp/mcp-adapter-default-server`. It exposes only
   core site/user/environment info and Jetpack Forms; use wp-cli for plugins, users and comments.
 - SEO is Jetpack SEO tools (title, description, canonical, OG/Twitter, JSON-LD
-  for the site, articles and author) plus `inc/seo.php` (post breadcrumb
-  JSON-LD with the category, so Jetpack → SEO → Schema → Breadcrumbs stays
+  for the site, articles and author) plus `inc/seo.php` (breadcrumb
+  JSON-LD, with the category on posts, so Jetpack → SEO → Schema → Breadcrumbs stays
   **off**; `og:image:alt`, noindex on date/author archives,
   legacy-URL 301s); Yoast is gone. Jetpack serves `/sitemap.xml`; the vhost
   301s `/sitemap-index.xml` and `/sitemap_index.xml` there.
