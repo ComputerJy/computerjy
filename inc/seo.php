@@ -179,24 +179,36 @@ function computerjy2_schema_modified_time( $time, $format, $gmt ) {
 add_filter( 'get_post_modified_time', 'computerjy2_schema_modified_time', 10, 3 );
 
 /**
- * Breadcrumb JSON-LD for posts. Jetpack prints the rest of the graph
- * (Organization, WebSite, Article, author), but its breadcrumbs skip the
- * category, so its Breadcrumbs switch (Jetpack → SEO → Schema) stays off.
+ * Breadcrumb JSON-LD for posts, pages and category, tag and author archives.
+ * Jetpack prints the rest of the graph (Organization, WebSite, Article,
+ * author), but its breadcrumbs skip a post's category, so its Breadcrumbs
+ * switch (Jetpack → SEO → Schema) stays off.
+ *
+ * ponytail: parent pages and categories are left out, as the site has none;
+ * add get_ancestors() if that changes.
  *
  * @return array Empty when the page gets none.
  */
 function computerjy2_breadcrumb_schema() {
-    if ( ! is_singular( 'post' ) ) {
+    if ( is_front_page() ) {
         return array();
     }
 
-    $post   = get_post();
-    $term   = computerjy2_primary_category( $post->ID );
+    $object = get_queried_object();
     $crumbs = array( array( get_bloginfo( 'name' ), home_url( '/' ) ) );
-    if ( $term ) {
-        $crumbs[] = array( $term->name, get_category_link( $term->term_id ) );
+    if ( is_singular( 'post' ) || is_page() ) {
+        $term = is_page() ? null : computerjy2_primary_category( $object->ID );
+        if ( $term ) {
+            $crumbs[] = array( $term->name, get_category_link( $term->term_id ) );
+        }
+        $crumbs[] = array( get_the_title( $object ), get_permalink( $object ) );
+    } elseif ( is_category() || is_tag() ) {
+        $crumbs[] = array( $object->name, get_term_link( $object ) );
+    } elseif ( is_author() && $object ) {
+        $crumbs[] = array( $object->display_name, get_author_posts_url( $object->ID ) );
+    } else {
+        return array();
     }
-    $crumbs[] = array( computerjy2_plain( get_the_title( $post ) ), get_permalink( $post ) );
 
     return array(
         '@context'        => 'https://schema.org',
@@ -206,7 +218,7 @@ function computerjy2_breadcrumb_schema() {
                 return array(
                     '@type'    => 'ListItem',
                     'position' => $i + 1,
-                    'name'     => $crumb[0],
+                    'name'     => computerjy2_plain( $crumb[0] ),
                     'item'     => $crumb[1],
                 );
             },

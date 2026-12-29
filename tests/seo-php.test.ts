@@ -77,9 +77,18 @@ $c = json_decode($argv[1], true);
 function c($k) { global $c; return $c[$k] ?? null; }
 function add_action() {} function add_filter() {}
 function doing_action() { return (bool) c("head"); }
-function is_singular() { return !c("archive"); }
+function is_singular() { return !c("archive") && !c("view"); }
 function get_post() { return (object) ["ID" => 7]; }
-function get_queried_object() { return get_post(); }
+function is_front_page() { return "front" === c("view"); }
+function is_page() { return "page" === c("view"); }
+function is_category() { return "category" === c("view"); }
+function is_tag() { return "tag" === c("view"); }
+function is_author() { return "author" === c("view"); }
+function get_queried_object() {
+  return (object) ["ID" => 7, "name" => "Tips &amp; tricks", "display_name" => "Author"];
+}
+function get_term_link() { return "https://x.test/term/"; }
+function get_author_posts_url($id) { return "https://x.test/author/$id/"; }
 function get_post_time() { return c("published"); }
 function get_permalink() { return "https://x.test/p/"; }
 function get_the_title() { return "Ohio &#038; co"; }
@@ -118,7 +127,20 @@ describe.skipIf(!hasPhp)('computerjy2_breadcrumb_schema', () => {
     expect(crumbs().itemListElement).toHaveLength(2);
   });
 
-  it('prints nothing off a post', () => {
+  it.each([
+    ['page', 'Ohio & co', 'https://x.test/p/'],
+    ['category', 'Tips & tricks', 'https://x.test/term/'],
+    ['tag', 'Tips & tricks', 'https://x.test/term/'],
+    ['author', 'Author', 'https://x.test/author/7/'],
+  ])('puts the site before a %s', (view, name, item) => {
+    // A category is set to show that only posts use it.
+    const items = crumbs({ view, category: 'Linux' }).itemListElement;
+    expect(items).toHaveLength(2);
+    expect(items[1]).toMatchObject({ position: 2, name, item });
+  });
+
+  it('prints nothing on the front page or other archives', () => {
+    expect(crumbs({ view: 'front' })).toEqual([]);
     expect(crumbs({ archive: true })).toEqual([]);
   });
 });
