@@ -1,8 +1,9 @@
 <?php
 /**
  * SEO the theme owns on top of Jetpack SEO tools: legacy URL redirects,
- * JSON-LD, og:image:alt, and noindex on thin archives. Jetpack prints the
- * title, description, canonical and Open Graph / Twitter tags.
+ * breadcrumb JSON-LD, og:image:alt, and noindex on thin archives. Jetpack
+ * prints the title, description, canonical, Open Graph / Twitter tags and the
+ * rest of the JSON-LD.
  *
  * @package ComputerJy2
  */
@@ -160,141 +161,57 @@ function computerjy2_plain( $html ) {
 }
 
 /**
- * The site as a schema.org Organization.
+ * A post edited before its scheduled publish date has dateModified earlier
+ * than datePublished in Jetpack's Article, which Google rejects. Jetpack asks
+ * for both as UTC 'c' dates, so they compare as strings.
  *
- * @return array
+ * @param string|int|false $time   Modified time.
+ * @param string           $format Date format.
+ * @param bool             $gmt    Whether the time is GMT.
+ * @return string|int|false
  */
-function computerjy2_schema_org() {
-    $same_as = array();
-    foreach ( array( 'twitter', 'facebook', 'instagram', 'linkedin', 'youtube', 'github' ) as $key ) {
-        $url = get_theme_mod( 'computerjy2_social_' . $key );
-        if ( $url ) {
-            $same_as[] = $url;
-        }
+function computerjy2_schema_modified_time( $time, $format, $gmt ) {
+    if ( 'c' !== $format || ! $gmt || ! doing_action( 'wp_head' ) || ! is_singular( 'post' ) ) {
+        return $time;
     }
-    $logo = get_site_icon_url( 512 );
-    return array_filter( array(
-        '@type'  => 'Organization',
-        '@id'    => home_url( '/#organization' ),
-        'name'   => get_bloginfo( 'name' ),
-        'url'    => home_url( '/' ),
-        'logo'   => $logo ? $logo : home_url( '/logo.svg' ),
-        'sameAs' => $same_as,
-    ) );
+    return max( $time, get_post_time( 'c', true, get_queried_object() ) );
 }
+add_filter( 'get_post_modified_time', 'computerjy2_schema_modified_time', 10, 3 );
 
 /**
- * True timestamp of a post date. get_post_timestamp() reads the local column
- * under today's zone rules, an hour off for dates stored under older ones.
- * Drafts have no GMT date yet.
- *
- * @param WP_Post $post  Post.
- * @param string  $field 'date' or 'modified'.
- * @return int
- */
-function computerjy2_post_timestamp( $post, $field = 'date' ) {
-    $date = get_post_datetime( $post, $field, 'gmt' );
-    return $date ? $date->getTimestamp() : (int) get_post_timestamp( $post, $field );
-}
-
-/**
- * Featured image, else the body image Jetpack chose for og:image (at least
- * 200×200), else the fallback image. Jetpack's own last resort is the site
- * icon, which is the publisher logo and doesn't stand for the post.
- *
- * @param WP_Post $post Post.
- * @return string
- */
-function computerjy2_schema_image( $post ) {
-    if ( has_post_thumbnail( $post ) ) {
-        return get_the_post_thumbnail_url( $post, 'full' );
-    }
-    $og = function_exists( 'jetpack_og_get_image' ) ? jetpack_og_get_image() : array();
-    if ( ! empty( $og['src'] ) && get_site_icon_url( 512 ) !== $og['src'] ) {
-        return $og['src'];
-    }
-    return computerjy2_fallback_image_url( 'full' );
-}
-
-/**
- * JSON-LD graph for the current page: WebSite + Organization on the front
- * page, BlogPosting + BreadcrumbList on posts.
+ * Breadcrumb JSON-LD for posts. Jetpack prints the rest of the graph
+ * (Organization, WebSite, Article, author), but its breadcrumbs skip the
+ * category, so its Breadcrumbs switch (Jetpack → SEO → Schema) stays off.
  *
  * @return array Empty when the page gets none.
  */
-function computerjy2_schema_graph() {
-    if ( is_front_page() ) {
-        return array(
-            array(
-                '@type'           => 'WebSite',
-                '@id'             => home_url( '/#website' ),
-                'url'             => home_url( '/' ),
-                'name'            => get_bloginfo( 'name' ),
-                'description'     => computerjy2_plain( get_bloginfo( 'description' ) ),
-                'publisher'       => array( '@id' => home_url( '/#organization' ) ),
-                'potentialAction' => array(
-                    '@type'       => 'SearchAction',
-                    'target'      => home_url( '/?s={search_term_string}' ),
-                    'query-input' => 'required name=search_term_string',
-                ),
-            ),
-            computerjy2_schema_org(),
-        );
-    }
-
+function computerjy2_breadcrumb_schema() {
     if ( ! is_singular( 'post' ) ) {
         return array();
     }
 
-    $post  = get_post();
-    $url   = get_permalink( $post );
-    $title = computerjy2_plain( get_the_title( $post ) );
-    $term  = computerjy2_primary_category( $post->ID );
-    // A scheduled post can be modified before its publish date; Google
-    // rejects dateModified earlier than datePublished.
-    $published = computerjy2_post_timestamp( $post );
-    $modified  = max( $published, computerjy2_post_timestamp( $post, 'modified' ) );
-    $excerpt   = computerjy2_plain( get_the_excerpt( $post ) );
-
+    $post   = get_post();
+    $term   = computerjy2_primary_category( $post->ID );
     $crumbs = array( array( get_bloginfo( 'name' ), home_url( '/' ) ) );
     if ( $term ) {
         $crumbs[] = array( $term->name, get_category_link( $term->term_id ) );
     }
-    $crumbs[] = array( $title, $url );
+    $crumbs[] = array( computerjy2_plain( get_the_title( $post ) ), get_permalink( $post ) );
 
     return array(
-        array_filter( array(
-            '@type'            => 'BlogPosting',
-            '@id'              => $url . '#article',
-            'mainEntityOfPage' => $url,
-            'headline'         => $title,
-            'description'      => $excerpt ? $excerpt : computerjy2_fallback_description(),
-            'image'            => computerjy2_schema_image( $post ),
-            'datePublished'    => wp_date( 'c', $published ),
-            'dateModified'     => wp_date( 'c', $modified ),
-            'author'           => array(
-                '@type' => 'Person',
-                'name'  => get_the_author_meta( 'display_name', $post->post_author ),
-                'url'   => get_author_posts_url( $post->post_author ),
-            ),
-            'publisher'        => computerjy2_schema_org(),
-            'articleSection'   => $term ? $term->name : '',
-            'inLanguage'       => get_bloginfo( 'language' ),
-        ) ),
-        array(
-            '@type'           => 'BreadcrumbList',
-            'itemListElement' => array_map(
-                function ( $crumb, $i ) {
-                    return array(
-                        '@type'    => 'ListItem',
-                        'position' => $i + 1,
-                        'name'     => $crumb[0],
-                        'item'     => $crumb[1],
-                    );
-                },
-                $crumbs,
-                array_keys( $crumbs )
-            ),
+        '@context'        => 'https://schema.org',
+        '@type'           => 'BreadcrumbList',
+        'itemListElement' => array_map(
+            function ( $crumb, $i ) {
+                return array(
+                    '@type'    => 'ListItem',
+                    'position' => $i + 1,
+                    'name'     => $crumb[0],
+                    'item'     => $crumb[1],
+                );
+            },
+            $crumbs,
+            array_keys( $crumbs )
         ),
     );
 }
@@ -307,10 +224,10 @@ function computerjy2_schema() {
     if ( defined( 'WPSEO_VERSION' ) || class_exists( 'RankMath' ) ) {
         return;
     }
-    $graph = computerjy2_schema_graph();
-    if ( $graph ) {
+    $breadcrumbs = computerjy2_breadcrumb_schema();
+    if ( $breadcrumbs ) {
         // Default flags escape "/", so a "</script>" in a title stays inert.
-        echo '<script type="application/ld+json">' . wp_json_encode( array( '@context' => 'https://schema.org', '@graph' => $graph ), JSON_UNESCAPED_UNICODE ) . "</script>\n";
+        echo '<script type="application/ld+json">' . wp_json_encode( $breadcrumbs, JSON_UNESCAPED_UNICODE ) . "</script>\n";
     }
 }
 add_action( 'wp_head', 'computerjy2_schema' );

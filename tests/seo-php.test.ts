@@ -70,45 +70,27 @@ describe.skipIf(!hasPhp)('computerjy2_thumbnail_alt', () => {
   });
 });
 
-// Stubs for one article; $argv[1] is the case as JSON. get_post_datetime()
-// mirrors core: 'local' reads post_date in the site zone, 'gmt' reads
-// post_date_gmt, and an empty column is false.
+// Stubs for one article; $argv[1] is the case as JSON.
 const articleStubs = `
 define("ABSPATH", "/");
 $c = json_decode($argv[1], true);
 function c($k) { global $c; return $c[$k] ?? null; }
 function add_action() {} function add_filter() {}
-function is_front_page() { return false; }
+function doing_action() { return (bool) c("head"); }
 function is_singular() { return !c("archive"); }
-function get_post() { return (object) ["ID" => 7, "post_author" => 1]; }
+function get_post() { return (object) ["ID" => 7]; }
+function get_queried_object() { return get_post(); }
+function get_post_time() { return c("published"); }
 function get_permalink() { return "https://x.test/p/"; }
 function get_the_title() { return "Ohio &#038; co"; }
-function get_bloginfo($k = "") { return "name" === $k ? "Site" : "en-US"; }
+function get_bloginfo() { return "Site"; }
 function home_url($p) { return "https://x.test" . $p; }
-function has_post_thumbnail() { return (bool) c("thumb"); }
-function get_the_post_thumbnail_url() { return c("thumb"); }
-function computerjy2_fallback_image_url() { return "https://x.test/placeholder.svg"; }
-function computerjy2_primary_category() { return null; }
-function get_site_icon_url() { return "https://x.test/icon.webp"; }
-function get_theme_mod() { return ""; }
-function get_the_excerpt() { return (string) c("excerpt"); }
-function get_the_author_meta() { return "Author"; }
-function get_author_posts_url() { return "https://x.test/author/"; }
+function get_category_link($id) { return "https://x.test/category/$id/"; }
+function computerjy2_primary_category() {
+  return c("category") ? (object) ["term_id" => 3, "name" => c("category")] : null;
+}
 function wp_strip_all_tags($s) { return strip_tags($s); }
 function __($s) { return $s; }
-function wp_date($f, $t) { return gmdate($f, $t); }
-function get_post_datetime($p, $field = "date", $source = "local") {
-  $time = (c($field) ?? [])[$source] ?? "";
-  if (!$time) { return false; }
-  return new DateTimeImmutable($time, new DateTimeZone("gmt" === $source ? "UTC" : "Asia/Amman"));
-}
-function get_post_timestamp($p, $field = "date") {
-  $d = get_post_datetime($p, $field);
-  return $d ? $d->getTimestamp() : false;
-}
-if (c("jetpack")) {
-  function jetpack_og_get_image() { return ["src" => c("jetpack")]; }
-}
 require "inc/seo.php";
 `;
 const runArticle = (tail: string, input: object = {}) =>
@@ -117,81 +99,60 @@ const runArticle = (tail: string, input: object = {}) =>
       encoding: 'utf8',
     })
   );
-const posting = (input: object = {}) =>
-  runArticle('echo json_encode(computerjy2_schema_graph()[0]);', {
-    date: { local: '2026-11-06 04:50:14', gmt: '2026-11-06 01:50:14' },
-    modified: { local: '2026-11-06 04:50:14', gmt: '2026-11-06 01:50:14' },
-    ...input,
+describe.skipIf(!hasPhp)('computerjy2_breadcrumb_schema', () => {
+  const crumbs = (input: object = {}) =>
+    runArticle('echo json_encode(computerjy2_breadcrumb_schema());', input);
+
+  it('puts the category between the site and the post', () => {
+    const items = crumbs({ category: 'Linux' }).itemListElement;
+    expect(
+      items.map((i: { name: string; item: string }) => [i.name, i.item])
+    ).toEqual([
+      ['Site', 'https://x.test/'],
+      ['Linux', 'https://x.test/category/3/'],
+      ['Ohio & co', 'https://x.test/p/'],
+    ]);
   });
 
-describe.skipIf(!hasPhp)('BlogPosting dates', () => {
-  // Written at +02:00 in 2013; Amman's zone rules say +03:00 for that date.
-  const old = { local: '2013-01-20 15:22:12', gmt: '2013-01-20 13:22:12' };
-
-  it('takes datePublished from the stored GMT time', () => {
-    expect(posting({ date: old, modified: old }).datePublished).toBe(
-      '2013-01-20T13:22:12+00:00'
-    );
+  it('skips the category when there is none', () => {
+    expect(crumbs().itemListElement).toHaveLength(2);
   });
 
-  it('takes dateModified from the stored GMT time', () => {
-    expect(posting({ date: old, modified: old }).dateModified).toBe(
-      '2013-01-20T13:22:12+00:00'
-    );
-  });
-
-  it('falls back to the local date on a draft with no GMT date', () => {
-    const draft = { local: '2013-01-20 15:22:12', gmt: '' };
-    expect(posting({ date: draft, modified: draft }).datePublished).toBe(
-      '2013-01-20T12:22:12+00:00'
-    );
-  });
-
-  it('never puts dateModified before datePublished', () => {
-    const scheduled = {
-      date: { local: '2026-11-02 14:27:00', gmt: '2026-11-02 11:27:00' },
-      modified: { local: '2026-11-02 02:34:46', gmt: '2026-11-01 23:34:46' },
-    };
-    expect(posting(scheduled).dateModified).toBe('2026-11-02T11:27:00+00:00');
+  it('prints nothing off a post', () => {
+    expect(crumbs({ archive: true })).toEqual([]);
   });
 });
 
-describe.skipIf(!hasPhp)('BlogPosting image', () => {
-  it('prefers the featured image', () => {
-    const image = posting({
-      thumb: 'https://x.test/featured.webp',
-      jetpack: 'https://x.test/body.webp',
-    }).image;
-    expect(image).toBe('https://x.test/featured.webp');
-  });
-
-  it("uses Jetpack's body image when there is no featured image", () => {
-    expect(posting({ jetpack: 'https://x.test/body.webp' }).image).toBe(
-      'https://x.test/body.webp'
+describe.skipIf(!hasPhp)('computerjy2_schema_modified_time', () => {
+  const published = '2026-11-02T11:27:00+00:00';
+  const early = '2026-11-01T23:34:46+00:00';
+  const modified = (time: string, input: object = {}, args = '"c", true') =>
+    runArticle(
+      `echo json_encode(computerjy2_schema_modified_time("${time}", ${args}));`,
+      { head: true, published, ...input }
     );
+
+  it('never puts dateModified before datePublished', () => {
+    expect(modified(early)).toBe(published);
   });
 
-  it('keeps the fallback image over the site icon', () => {
-    expect(posting({ jetpack: 'https://x.test/icon.webp' }).image).toBe(
-      'https://x.test/placeholder.svg'
-    );
+  it('keeps a later modified time', () => {
+    const later = '2026-11-03T08:00:00+00:00';
+    expect(modified(later)).toBe(later);
   });
 
-  it('keeps the fallback image without Jetpack', () => {
-    expect(posting().image).toBe('https://x.test/placeholder.svg');
+  it.each([
+    ['outside wp_head', { head: false }, '"c", true'],
+    ['off a post', { archive: true }, '"c", true'],
+    ['in local time', {}, '"c", false'],
+    ['in other formats', {}, '"Y-m-d", true'],
+  ])('leaves the time alone %s', (_, input, args) => {
+    expect(modified(early, input, args)).toBe(early);
   });
 });
 
 describe.skipIf(!hasPhp)('descriptions for posts with no text', () => {
   const fallback = 'Ohio & co: a post from Site';
-
-  it('keeps a real excerpt in BlogPosting', () => {
-    expect(posting({ excerpt: 'Real text' }).description).toBe('Real text');
-  });
-
-  it('gives BlogPosting the fallback when the excerpt is empty', () => {
-    expect(posting().description).toBe(fallback);
-  });
 
   it("replaces Jetpack's default og:description on a post", () => {
     const tail =
