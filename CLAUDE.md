@@ -135,8 +135,10 @@ opened straight from disk, the page is shown to you but Claude can't read or scr
   gone (the workflow took about 8 minutes a run).
 - The WordPress MCP Adapter endpoint is `/wp-json/mcp/mcp-adapter-default-server`. It exposes only
   core site/user/environment info and Jetpack Forms; use wp-cli for plugins, users and comments.
-- SEO is Jetpack SEO tools (title, description, canonical, OG/Twitter) plus
-  `inc/seo.php` (JSON-LD, `og:image:alt`, noindex on date/author archives,
+- SEO is Jetpack SEO tools (title, description, canonical, OG/Twitter, JSON-LD
+  for the site, articles and author) plus `inc/seo.php` (post breadcrumb
+  JSON-LD with the category, so Jetpack → SEO → Schema → Breadcrumbs stays
+  **off**; `og:image:alt`, noindex on date/author archives,
   legacy-URL 301s); Yoast is gone. Jetpack serves `/sitemap.xml`; the vhost
   301s `/sitemap-index.xml` and `/sitemap_index.xml` there.
 - Permalinks are `/%year%/%monthnum%/%postname%/`. The old `/posts/<slug>`
@@ -187,7 +189,7 @@ opened straight from disk, the page is shown to you but Claude can't read or scr
   discovery layer advertises) in the shape the Astro build produced; transient
   `cjy2_search_index`, flushed with the related/trending caches.
 - `inc/plugin-compat.php` — CF7, Jetpack, AMP, SEO plugins, cache plugins.
-- `inc/seo.php` — JSON-LD, robots/OG tweaks, legacy `/posts/` redirects.
+- `inc/seo.php` — breadcrumb JSON-LD, robots/OG tweaks, legacy `/posts/` redirects.
 - `public/markdown.php` — `Accept: text/markdown` handler for agents, reads
   WordPress via `wp-load.php`. Contract: `.agents/rules/ai-agent-discovery.md`.
 - `scripts/check-urls.sh` — URL parity checker (`MODE=astro|wordpress`,
